@@ -1,69 +1,83 @@
 import express from 'express'
 import conexao from '../infra/conexao.js'
+
 const app = express()
 
-// indicar para o express ler o body como json
+// Indica para o express ler o body da requisição como JSON
 app.use(express.json())
 
-// const cursos = [
-//     {id: 1, disciplina: 'ADS'},
-//     {id: 2, disciplina: 'ADS'},
-//     {id: 3, disciplina: 'ADS'},
-//     {id: 4, disciplina: 'ADS'}
-// ]
+// --- CRUD ---
 
-function buscarCursosPorId(id) {
-    return cursos.filter(curso => curso.id == id)
-}
-
-function buscarIndexCurso(id) {
-    return cursos.findIndex(curso => curso.id == id)
-}
-
-// Criando uma rota default (endpoint)
-// app.get('/', (req, res) => {
-//     res.send('Hello Marcos')
-// })
-
-// app.get('/cursos', (req, res) => {
-//     res.status(200).send(cursos)
-// })
-
-app.post('/cursos', (req, res) => {
-    cursos.push(req.body)
-    res.status(200).send('Seleção cadastrada com sucsso')
-})
-
-app.get('/cursos/:id', (req, res) => {
-    // let index = req.params.id
-    // console.log(index)
-    //res.json(buscarCursosPorId(req.params.id))
+// READ - LER TODOS OS CURSOS
+app.get('/cursos', (req, res) => {
     const sql = "SELECT * FROM curso;"
     conexao.query(sql, (error, result) => {
         if (error) {
-            console.log(error)
+            // Se der erro, retorna status 404 com o erro
+            res.status(404).json({ 'erro': error })
         } else {
+            // Se funcionar, retorna status 200 com os resultados
             res.status(200).json(result)
         }
     })
 })
 
-app.delete('/cursos/:id', (req, res) => {
-    let index = buscarIndexCurso(req.params.id)
-    cursos.splice(index, 1)
-    console.log(index)
-    res.send(`O curso com id ${req.params.id} excluído com sucesso`)
-    
-})    
+// READ - LER CURSO POR ID
+app.get('/cursos/:id', (req, res) => {
+    const id = req.params.id
+    const sql = "SELECT * FROM curso WHERE id=?;"
+    // O segundo parâmetro do query é o valor que substituirá o '?' na query SQL
+    conexao.query(sql, id, (error, result) => {
+        if (error) {
+            res.status(404).json({ 'erro': error })
+        } else {
+            // Retorna o primeiro item do array (ou vazio se não encontrar)
+            res.status(200).json(result[0] || {})
+        }
+    })
+})
 
+// CREATE - CRIAR UM NOVO CURSO
+app.post('/cursos', (req, res) => {
+    const curso = req.body
+    const sql = "INSERT INTO curso SET ?;"
+    // O req.body (que deve ser um objeto JSON) é passado para criar o novo registro
+    conexao.query(sql, curso, (error, result) => {
+        if (error) {
+            res.status(400).json({ 'erro': error })
+        } else {
+            // Retorna status 201 (Created) e uma mensagem de sucesso
+            res.status(201).json({ "mensagem": "Curso cadastrado com sucesso!", "id_novo_curso": result.insertId })
+        }
+    })
+})
+
+// UPDATE - ATUALIZAR UM CURSO POR ID
 app.put('/cursos/:id', (req, res) => {
-    let index = buscarIndexCurso(req.params.id)
-    cursos[index].disciplina = req.body.disciplina
-    res.json(cursos)
-    
-})   
+    const id = req.params.id
+    const curso = req.body
+    const sql = "UPDATE curso SET ? WHERE id=?;"
+    // O segundo parâmetro do query é um array com os valores que substituirão os '?' na ordem
+    conexao.query(sql, [curso, id], (error, result) => {
+        if (error) {
+            res.status(400).json({ 'erro': error })
+        } else {
+            res.status(200).json({ "mensagem": `Curso com id ${id} atualizado com sucesso!` })
+        }
+    })
+})
 
-
-
+// DELETE - EXCLUIR UM CURSO POR ID
+app.delete('/cursos/:id', (req, res) => {
+    const id = req.params.id
+    const sql = "DELETE FROM curso WHERE id=?;"
+    conexao.query(sql, id, (error, result) => {
+        if (error) {
+            res.status(404).json({ 'erro': error })
+        } else {
+            res.status(200).json({ "mensagem": `Curso com id ${id} excluído com sucesso!` })
+        }
+    })
+})
 
 export default app
