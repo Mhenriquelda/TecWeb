@@ -1,26 +1,23 @@
-import express from 'express'
-import conexao from './app/database/conexao.js'
-import cursoController from './app/controllers/cursoController.js'
+import express from 'express';
+import cursoRoutes from './app/routes/CursoRoutes.js';
 
-const app = express()
+const app = express();
 
-// Indica para o express ler o body da requisição como JSON
+// Middleware basicos
 app.use(express.json())
+app.use(express.urlencoded({ extended: true }));
 
-app.get('/cursos',cursoController.index)
-    
+//healthcheck
+app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 
-// READ - LER CURSO POR ID
-app.get('/cursos', cursoController.show)
+// Rotas
+app.use(cursoRoutes);
 
-// CREATE - CRIAR UM NOVO CURSO
-app.post('/cursos', cursoController.store)
+//404 - rota não encontrada
+app.use((req, res, next) => {
+    return res.status(404).json({ message: 'Rota não encontrada' });
+});
 
-// UPDATE - ATUALIZAR UM CURSO POR ID
-app.put('/cursos', cursoController.update)
-    
+app.use('/cursos', cursoRoutes);
 
-// DELETE - EXCLUIR UM CURSO POR ID
-app.delete('/cursos', cursoController.delete)
-    
-export default app
+export default app;
